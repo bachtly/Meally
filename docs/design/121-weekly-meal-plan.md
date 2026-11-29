@@ -1,6 +1,6 @@
 # Weekly meal plan with eat-out and reminders: design
 
-Status: proposed · Issue: #121 · Date: 2026-11-29
+Status: approved · Issue: #121 · Date: 2026-11-29
 
 ## Context and scope
 
@@ -43,7 +43,7 @@ budgets or nutrition for eat-out meals, auto-filling a whole week.
 - **R4 Evening reminder.** Opt in per account, choose a time (default 20:00) and time zone; each device that has
   notifications on gets "Tomorrow: Dinner · Pho bo (Pho 24)…".
   - AC7: At most one reminder per local day, sent within 2 h after the chosen time; a missed window sends nothing.
-  - AC8: If tomorrow has nothing planned, the default is to send nothing (see Q2).
+  - AC8: If tomorrow has nothing planned, nothing is sent (Q2).
   - AC9: Tapping the notification opens `/plan?date=<tomorrow>`.
   - AC10: Turning the reminder off, deleting the account, or the flag being off stops all sends.
 
@@ -102,6 +102,21 @@ Mockups: `apps/web/src/mockups/121-weekly-plan/`.
 - Flag: new `plan-reminders` in `packages/shared/src/features.ts`, `dependsOn: ["meal-plan", "push"]`, default on.
   The eat-out list is part of `meal-plan` (no new flag): it is the planner's data.
 
+#### Slices
+
+Breakdown: `docs/design/121-slices.json`.
+
+```mermaid
+graph LR
+  contract --> eat-out-api
+  contract --> plan-entries-api
+  contract --> reminder-api
+  eat-out-api --> web-eat-out-list
+  plan-entries-api --> web-plan-eat-out
+  web-eat-out-list --> web-plan-eat-out
+  reminder-api --> web-reminder
+```
+
 ## Alternatives considered
 
 - **A day-level mode (Cook / Eat out / Mixed toggle on the day).** Rejected: it duplicates what the entries say and
@@ -159,15 +174,14 @@ Mockups: `apps/web/src/mockups/121-weekly-plan/`.
 
 ## Risks and open questions
 
-- **Q1 Add sheet choice: tabs or a first step?** Recommended: Option A, tabs (one fewer tap). Stories
-  `Option A Tabs` / `Option B Two-step`.
-- **Q2 Remind when tomorrow is empty?** Recommended: no (noise). Alternative: "Nothing planned for tomorrow" as a
-  planning nudge.
-- **Q3 Where does the eat-out list live?** Recommended: Option A, a "Week | Eat out" tab on `/plan`. Option B: a sheet
-  from the plan actions menu. Stories `Option A Plan tab` / `Option B Actions sheet`.
-- **Q4 Notification text: names or a count?** Recommended: names ("Tomorrow: Dinner · Pho bo (Pho 24)") so it is useful
-  on the lock screen; the payload stays under 2 KB. Lock-screen privacy is the trade-off. Stories `Q4 Option A
-  Names` / `Q4 Option B Count`.
+Resolved by the owner on 2026-11-29:
+
+- **Q1 Add sheet choice: tabs or a first step?** → Option A, tabs (one fewer tap).
+- **Q2 Remind when tomorrow is empty?** → No; send nothing.
+- **Q3 Where does the eat-out list live?** → Option A, a "Week | Eat out" tab on `/plan`.
+- **Q4 Notification text: names or a count?** → Option A, names ("Tomorrow: Dinner · Pho bo (Pho 24)"); the payload
+  stays under 2 KB. Lock-screen privacy is the accepted trade-off.
+- The mockups are approved as the UI to build. The option stories that weren't picked are removed in the final review.
 - Risk: `push` depends on `snaps`, so turning Snaps off also turns reminders off. Mitigation: listed here; splitting
   the dependency is a separate change.
 - Risk: iPhone users only get push from the Home Screen app. Mitigation: reuse the existing Home Screen hint.
@@ -185,3 +199,4 @@ Mockups: `apps/web/src/mockups/121-weekly-plan/`.
 ## Changes
 
 - 2026-11-29: first draft.
+- 2026-11-29: approved; Q1–Q4 resolved (all Option A / no); slice breakdown added.
